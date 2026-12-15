@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BMHS RESULT GENERATOR</title>
+<meta name="claude:search" content="BMHS Result Generator is a school marksheet tool. A student enters name, roll, section and marks in seven subjects; it computes the total out of 700 (630 written plus 70 internal), percentage and grade, ranks subjects, shows charts and written performance advice, and produces a downloadable PNG or PDF result card. Blue and white, with dark mode and confetti.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#eef3fc;--card:#fff;--ink:#0f1b3d;--mut:#5b6b8c;--pri:#1e4fd8;--pri2:#0f2a6b;--soft:#e6eeff;--line:#d5e0f5;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--sh:0 8px 30px rgba(30,79,216,.12);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1122;--card:#111b33;--ink:#e8eefc;--mut:#93a3c7;--pri:#5b8cff;--pri2:#9db8ff;--soft:#172447;--line:#25345c;--sh:0 8px 30px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1122;--card:#111b33;--ink:#e8eefc;--mut:#93a3c7;--pri:#5b8cff;--pri2:#9db8ff;--soft:#172447;--line:#25345c;--sh:0 8px 30px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;transition:background .3s,color .3s}
+header{background:linear-gradient(120deg,#0f2a6b,#1e4fd8);color:#fff;padding:18px 20px}
+.hw{max-width:1100px;margin:auto;display:flex;align-items:center;gap:14px}
+.logo{width:48px;height:48px;border-radius:50%;background:#fff;color:#0f2a6b;display:grid;place-items:center;font:800 14px Playfair Display,serif;flex:none}
+header h1{margin:0;font:800 clamp(18px,4vw,28px) Playfair Display,Georgia,serif;letter-spacing:.06em}
+header p{margin:0;font-size:12px;opacity:.85}
+#tg{margin-left:auto;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:9px 14px;cursor:pointer;font:600 13px Inter}
+main{max-width:1100px;margin:auto;padding:20px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--sh);margin-bottom:20px;animation:up .5s both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h2{margin:0 0 14px;font-size:18px;color:var(--pri2)}
+.g{display:grid;gap:14px}.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+label{font-size:13px;font-weight:600;color:var(--mut);display:block;margin-bottom:5px}
+input{width:100%;padding:11px 13px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px Inter;outline:0;transition:.2s}
+input:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(30,79,216,.18)}
+input.err{border-color:var(--bad)}.em{color:var(--bad);font-size:12px;min-height:16px;margin-top:3px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button.b{border:0;border-radius:12px;padding:12px 20px;font:600 14px Inter;cursor:pointer;background:var(--soft);color:var(--pri2);transition:.2s}
+button.b:hover{transform:translateY(-2px)}button.p{background:linear-gradient(120deg,#0f2a6b,#1e4fd8);color:#fff}
+.note{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--pri2);font-weight:600;margin-bottom:16px}
+#res{display:none}
+.hero{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.ring{position:relative;width:160px;height:160px;flex:none}.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:800 30px Inter;color:var(--pri2)}.ring small{display:block;font:500 11px Inter;color:var(--mut)}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:700;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;flex:1;min-width:240px}
+.st{background:var(--soft);border-radius:12px;padding:10px 14px}.st span{font-size:12px;color:var(--mut)}.st div{font-weight:700;font-size:18px}
+.bar{margin:10px 0}.bar .t{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.bar .tr{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:4px}.bar .f{height:100%;width:0;border-radius:99px;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.rk{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:var(--soft);margin-bottom:8px;font-size:14px}
+.rk i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}.rk span{margin-left:auto;font-weight:700}
+.an p{margin:0 0 10px}.an h3{margin:14px 0 6px;font-size:15px;color:var(--pri)}.an ul{margin:0;padding-left:20px}
+.chart{overflow-x:auto}.chart svg{min-width:420px;width:100%;height:auto}
+#prev{width:100%;border-radius:10px;border:1px solid var(--line);margin-top:14px}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:50}
+.ft{text-align:center;color:var(--mut);font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<canvas id="cf"></canvas>
+<header><div class="hw"><div class="logo">BMHS</div><div><h1>BMHS RESULT GENERATOR</h1><p>Instant marksheet, analysis and result card</p></div><button id="tg">🌓 Theme</button></div></header>
+<main>
+<section class="card" id="fm">
+<h2>Student details &amp; marks</h2>
+<div class="note">Total Marks: 700 (630 Written + 70 Internal) · Each subject carries 90 marks</div>
+<div class="g g3">
+<div><label for="nm">Student name</label><input id="nm" placeholder="e.g. Arunavo Das" autocomplete="off"><div class="em" id="e_nm"></div></div>
+<div><label for="rl">Roll number</label><input id="rl" placeholder="e.g. 12" autocomplete="off"><div class="em" id="e_rl"></div></div>
+<div><label for="sc">Section</label><input id="sc" placeholder="e.g. A" autocomplete="off"><div class="em" id="e_sc"></div></div>
+</div>
+<h2 style="margin-top:18px">Marks (0–90)</h2>
+<div class="g g3" id="mk"></div>
+<div class="btns"><button class="b p" id="go">Generate Result</button><button class="b" id="sm">Fill sample data</button><button class="b" id="rs0">Reset</button></div>
+</section>
+
+<div id="res">
+<section class="card"><h2>Overall performance</h2>
+<div class="hero"><div class="ring"><svg width="160" height="160"><circle cx="80" cy="80" r="68" fill="none" stroke="var(--soft)" stroke-width="14"/><circle id="rc" cx="80" cy="80" r="68" fill="none" stroke="var(--pri)" stroke-width="14" stroke-linecap="round" stroke-dasharray="427.3" stroke-dashoffset="427.3" style="transition:stroke-dashoffset 1.2s ease"/></svg><b><div><span id="pc">0%</span><small>of 700</small></div></b></div>
+<div class="stats" id="stt"></div></div>
+<div style="margin-top:14px"><span class="pill" id="lvl"></span></div></section>
+
+<section class="card"><h2>Report card</h2>
+<div class="btns" style="margin-top:0"><button class="b p" id="dp">⬇ Download PNG</button><button class="b p" id="df">⬇ Download PDF (print-ready)</button><button class="b" id="rs1">Reset &amp; new result</button></div>
+<div class="em" id="dm" style="color:var(--mut);margin-top:8px"></div>
+<img id="prev" alt="Generated BMHS result card">
+</section>
+
+<div class="g g2">
+<section class="card"><h2>Subject-wise progress</h2><div id="bars"></div></section>
+<section class="card"><h2>Subject ranking</h2><div id="rank"></div></section>
+</div>
+<section class="card"><h2>Performance chart</h2><div class="chart" id="ch"></div></section>
+<section class="card an"><h2>🤖 Performance analysis</h2><div id="an"></div></section>
+</div>
+</main>
+<div class="ft">BMHS Result Generator · calculations run in your browser; nothing is uploaded.</div>
+
+<script>
+const S=["Bengali","English","Mathematics","Physical Science","Life Science","History","Geography"],SH=["Beng","Eng","Math","PhySc","LifeSc","Hist","Geog"];
+const $=id=>document.getElementById(id);
+const tips={Bengali:"read varied prose daily and practise writing short compositions and summaries",English:"build vocabulary with daily reading and practise grammar plus letter and essay writing",Mathematics:"solve a few problems every day, revise formulas, and redo mistakes from past papers",History:"make a timeline of key events and revise using short notes and maps",Geography:"practise map work and link each chapter’s diagrams to its key concepts"};
+tips["Physical Science"]="revise laws and formulas, and practise numericals and labelled diagrams";
+tips["Life Science"]="draw and label diagrams repeatedly and revise processes step by step";
+$("mk").innerHTML=S.map((s,i)=>`<div><label for="m${i}">${s}</label><input id="m${i}" type="number" inputmode="decimal" min="0" max="90" step="0.5" placeholder="out of 90"><div class="em" id="e${i}"></div></div>`).join("");
+const gr=p=>p>=90?"A+":p>=80?"A":p>=70?"B+":p>=60?"B":p>=50?"C":p>=40?"D":"E";
+const rem=p=>p>=90?"Outstanding":p>=80?"Excellent":p>=70?"Very Good":p>=60?"Good":p>=50?"Satisfactory":p>=40?"Needs Improvement":"Poor";
+const lvlc=p=>p>=80?"#16a34a":p>=60?"#1e4fd8":p>=40?"#d97706":"#dc2626";
+const f1=n=>Number.isInteger(n)?String(n):n.toFixed(1);
+let cur=null;
+
+function read(){
+  let ok=true;const d={marks:[]};
+  const chk=(id,e,v,msg)=>{const bad=!v;$(id).classList.toggle("err",bad);$(e).textContent=bad?msg:"";if(bad)ok=false};
+  d.name=$("nm").value.trim();d.roll=$("rl").value.trim();d.sec=$("sc").value.trim();
+  chk("nm","e_nm",d.name,"Enter the student’s name");chk("rl","e_rl",d.roll,"Enter the roll number");chk("sc","e_sc",d.sec,"Enter the section");
+  S.forEach((s,i)=>{const raw=$("m"+i).value.trim(),v=Number(raw);
+    const good=raw!==""&&isFinite(v)&&v>=0&&v<=90;
+    $("m"+i).classList.toggle("err",!good);$("e"+i).textContent=good?"":(raw===""?"Enter marks":"Marks must be between 0 and 90");
+    if(!good)ok=false;d.marks.push(v)});
+  return ok?d:null;
+}
+function calc(d){
+  const w=d.marks.reduce((a,b)=>a+b,0),tot=w+70,pct=tot/7,g=gr(pct);
+  const subs=S.map((n,i)=>({n,sh:SH[i],m:d.marks[i],p:d.marks[i]/90*100}));
+  const sorted=[...subs].sort((a,b)=>b.m-a.m);
+  let r=0;sorted.forEach((s,i)=>{if(i===0||s.m!==sorted[i-1].m)r=i+1;s.rank=r});
+  const pass=subs.every(s=>s.m>=30);
+  return{...d,w,tot,pct,g,subs,sorted,pass,hi:sorted[0],lo:sorted[sorted.length-1],lvl:pct>=90?"Outstanding":pct>=80?"Excellent":pct>=70?"Very Good":pct>=60?"Good":pct>=50?"Average":pct>=40?"Below Average":"Needs Attention"};
+}
+function show(R){
+  $("res").style.display="block";
+  const c=lvlc(R.pct);
+  $("stt").innerHTML="";
+  const items=[["Student",R.name],["Roll / Section",R.roll+" / "+R.sec],["Total (out of 700)",f1(R.tot)],["Written + Internal",f1(R.w)+" + 70"],["Percentage",R.pct.toFixed(2)+"%"],["Grade · Result",R.g+" · "+(R.pass?"PASS":"FAIL")],["Strongest",R.hi.n+" ("+f1(R.hi.m)+")"],["Weakest",R.lo.n+" ("+f1(R.lo.m)+")"]];
+  items.forEach(([a,b])=>{const e=document.createElement("div");e.className="st";const s=document.createElement("span");s.textContent=a;const v=document.createElement("div");v.textContent=b;e.append(s,v);$("stt").append(e)});
+  $("lvl").textContent="Overall: "+R.lvl;$("lvl").style.cssText=`background:${c}22;color:${c}`;
+  const rc=$("rc");rc.style.stroke=c;rc.style.strokeDashoffset=427.3;
+  let n=0;const tgt=R.pct,t0=performance.now();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{rc.style.strokeDashoffset=427.3*(1-Math.min(R.pct,100)/100)}));
+  (function tick(t){const k=Math.min((t-t0)/1100,1);$("pc").textContent=(tgt*k).toFixed(1)+"%";if(k<1)requestAnimationFrame(tick)})(t0);
+  $("bars").innerHTML=R.subs.map(s=>`<div class="bar"><div class="t"><span>${s.n}</span><span>${f1(s.m)}/90 · ${gr(s.p)}</span></div><div class="tr"><div class="f" data-w="${s.p}" style="background:${lvlc(s.p)}"></div></div></div>`).join("")+`<div class="bar"><div class="t"><span>Internal (fixed)</span><span>70/70</span></div><div class="tr"><div class="f" data-w="100" style="background:#0f2a6b"></div></div></div>`;
+  setTimeout(()=>document.querySelectorAll(".f").forEach(e=>e.style.width=e.dataset.w+"%"),60);
+  $("rank").innerHTML=R.sorted.map(s=>`<div class="rk"><i>${s.rank}</i>${s.n}<span>${f1(s.m)} · ${rem(s.p)}</span></div>`).join("");
+  const bw=56,H=240;let svg=`<svg viewBox="0 0 ${S.length*bw+40} ${H+34}" role="img" aria-label="Subject marks chart">`;
+  [0,45,90].forEach(v=>{const y=H-v/90*(H-30);svg+=`<line x1="30" x2="${S.length*bw+36}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="26" y="${y+4}" text-anchor="end" font-size="10" fill="var(--mut)">${v}</text>`});
+  R.subs.forEach((s,i)=>{const h=s.m/90*(H-30),x=40+i*bw;svg+=`<rect x="${x}" y="${H-h}" width="34" height="${h}" rx="6" fill="${lvlc(s.p)}"><animate attributeName="height" from="0" to="${h}" dur=".9s" fill="freeze"/><animate attributeName="y" from="${H}" to="${H-h}" dur=".9s" fill="freeze"/></rect><text x="${x+17}" y="${H-h-5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${f1(s.m)}</text><text x="${x+17}" y="${H+16}" text-anchor="middle" font-size="10" fill="var(--mut)">${SH[i]}</text>`});
+  $("ch").innerHTML=svg+"</svg>";
+  $("an").innerHTML=analysis(R);
+  drawPrev(R);
+  if(R.pct>=80)confetti();
+  setTimeout(()=>$("res").scrollIntoView({behavior:"smooth"}),50);
+}
+function analysis(R){
+  const hi=R.hi,lo=R.lo,gap=hi.m-lo.m;
+  const strong=R.subs.filter(s=>s.p>=80),weak=R.subs.filter(s=>s.p<60);
+  const low2=[...R.sorted].reverse().slice(0,2);
+  let o=R.pct>=90?"This is an outstanding performance. You have mastered the syllabus and show excellent command across subjects.":R.pct>=80?"This is an excellent result with strong command across most subjects.":R.pct>=70?"A very good performance. You have a solid base and a few focused improvements can lift you into the top band.":R.pct>=60?"A good, steady performance. Consistent revision can move you to the next grade.":R.pct>=50?"An average result with clear room to grow. Targeted practice will make a visible difference.":"This result shows that more support and a structured study plan are needed, but it is very recoverable with steady effort.";
+  let h=`<p><b>Overview:</b> ${esc(R.name)} scored <b>${f1(R.tot)}/700</b> (${R.pct.toFixed(2)}%), Grade <b>${R.g}</b>. ${o}${R.pass?"":" Some subjects are below the pass mark of 30, so these need priority."}</p>`;
+  h+=`<p><b>Highest:</b> ${hi.n} with ${f1(hi.m)}/90 (${hi.p.toFixed(1)}%). <b>Lowest:</b> ${lo.n} with ${f1(lo.m)}/90 (${lo.p.toFixed(1)}%). ${gap===0?"Your marks are perfectly balanced.":gap<=10?"Your marks are very consistent, with only a "+f1(gap)+"-mark spread.":"There is a "+f1(gap)+"-mark gap between your best and weakest subject, so balancing them is the quickest way to raise your total."}</p>`;
+  h+=`<h3>💪 Strengths</h3><ul>${(strong.length?strong:[hi]).map(s=>`<li>${s.n} – ${f1(s.m)}/90 (${rem(s.p)}). Keep up the habits that work here.</li>`).join("")}</ul>`;
+  h+=`<h3>🎯 Areas to improve</h3><ul>${(weak.length?weak:[lo]).map(s=>`<li>${s.n} – ${f1(s.m)}/90 (${rem(s.p)}).</li>`).join("")}</ul>`;
+  h+=`<h3>📘 Personalised advice</h3><ul>${low2.map(s=>`<li><b>${s.n}:</b> ${tips[s.n]}. Aim for about ${f1(Math.min(90,Math.ceil(s.m+8)))}/90 next time.</li>`).join("")}<li>Use ${hi.n} as your model: apply the same study routine to ${lo.n}.</li><li>Practise previous years’ question papers under timed conditions.</li></ul>`;
+  h+=`<h3>🌟 Encouragement</h3><p>${R.pct>=80?"Fantastic work! Stay curious and keep challenging yourself.":R.pct>=60?"You are on the right track. Small daily efforts add up to big results. Keep going!":"Every great result starts with one small step. Believe in yourself, ask teachers for help, and keep trying. You can improve."}</p>`;
+  return h;
+}
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- result card (canvas) ---------- */
+function card(R){
+  const W=1240,H=1754,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  const NAVY="#0f2a6b",BLUE="#1e4fd8",LT="#eaf1ff",SERIF="'Playfair Display',Georgia,serif",SANS="Inter,Arial,sans-serif";
+  const T=(s,px,py,o={})=>{x.font=o.f||`500 24px ${SANS}`;x.fillStyle=o.c||"#0f1b3d";x.textAlign=o.a||"left";x.textBaseline="middle";if(o.ls)x.letterSpacing=o.ls;else x.letterSpacing="0px";x.fillText(s,px,py)};
+  const RR=(a,b,w,h,r,fill,stroke)=>{x.beginPath();x.roundRect(a,b,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=2;x.stroke()}};
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  x.strokeStyle=NAVY;x.lineWidth=8;x.strokeRect(28,28,W-56,H-56);x.strokeStyle=BLUE;x.lineWidth=2;x.strokeRect(44,44,W-88,H-88);
+  // watermark
+  x.save();x.globalAlpha=.045;x.translate(W/2,H/2+60);x.rotate(-.5);T("BMHS",0,0,{f:`800 300px ${SERIF}`,c:NAVY,a:"center"});x.restore();
+  // header
+  const g=x.createLinearGradient(60,60,W-60,260);g.addColorStop(0,NAVY);g.addColorStop(1,BLUE);x.fillStyle=g;x.fillRect(60,60,W-120,200);
+  x.beginPath();x.arc(170,160,62,0,7);x.fillStyle="#fff";x.fill();x.lineWidth=5;x.strokeStyle="#9db8ff";x.stroke();
+  T("BMHS",170,160,{f:`800 34px ${SERIF}`,c:NAVY,a:"center"});
+  T("BMHS",W/2+40,140,{f:`800 78px ${SERIF}`,c:"#fff",a:"center",ls:"8px"});
+  T("ANNUAL EXAMINATION · RESULT CARD",W/2+40,205,{f:`600 25px ${SANS}`,c:"#cfe0ff",a:"center",ls:"4px"});
+  RR(W/2-200,278,400,44,22,NAVY);T("STUDENT PROGRESS REPORT",W/2,300,{f:`700 20px ${SANS}`,c:"#fff",a:"center",ls:"3px"});
+  // details
+  RR(70,350,W-140,130,14,LT,"#b9ccf5");
+  const dt=[["STUDENT NAME",R.name,90,385],["ROLL NUMBER",R.roll,720,385],["SECTION",R.sec,90,448],["DATE OF ISSUE",new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"}),720,448]];
+  dt.forEach(([l,v,px,py])=>{T(l,px,py-10,{f:`600 15px ${SANS}`,c:"#5b6b8c",ls:"2px"});let s=v;x.font=`700 28px ${SANS}`;while(x.measureText(s).width>480&&s.length>3)s=s.slice(0,-2);if(s!==v)s+="…";T(s,px+0,py+16,{f:`700 28px ${SANS}`,c:NAVY})});
+  // table
+  const cw=[56,300,110,140,100,100,200,94],cx=[];let a=70;cw.forEach(w=>{cx.push(a);a+=w});
+  const hd=["#","SUBJECT","FULL","OBTAINED","%","GRADE","REMARK","RANK"];
+  x.fillStyle=NAVY;x.fillRect(70,510,1100,56);hd.forEach((h,i)=>T(h,cx[i]+(i===1||i===6?14:cw[i]/2),538,{f:`700 17px ${SANS}`,c:"#fff",a:i===1||i===6?"left":"center",ls:"1px"}));
+  const rk={};R.sorted.forEach(s=>rk[s.n]=s.rank);
+  R.subs.forEach((s,i)=>{const y=566+i*62;x.fillStyle=i%2?"#f3f7ff":"#fff";x.fillRect(70,y,1100,62);
+    const cells=[i+1,s.n,"90",f1(s.m),s.p.toFixed(1),gr(s.p),rem(s.p),rk[s.n]];
+    cells.forEach((v,j)=>T(String(v),cx[j]+(j===1||j===6?14:cw[j]/2),y+31,{f:(j===3||j===5?`700 25px ${SANS}`:`500 23px ${SANS}`),c:j===5?lvlc(s.p):j===3?NAVY:"#0f1b3d",a:j===1||j===6?"left":"center"}))});
+  x.strokeStyle="#b9ccf5";x.lineWidth=1.5;x.strokeRect(70,566,1100,434);
+  [[ "WRITTEN TOTAL (7 × 90)","630",f1(R.w),"#f3f7ff"],["INTERNAL ASSESSMENT","70","70","#fff"],["GRAND TOTAL","700",f1(R.tot),NAVY]].forEach(([l,fm,o,bg],i)=>{
+    const y=1000+i*58,dark=bg===NAVY;x.fillStyle=bg;x.fillRect(70,y,1100,58);const col=dark?"#fff":NAVY;
+    T(l,90,y+29,{f:`700 22px ${SANS}`,c:col,ls:"1px"});T(fm,cx[2]+55,y+29,{f:`600 23px ${SANS}`,c:col,a:"center"});T(o,cx[3]+70,y+29,{f:`800 27px ${SANS}`,c:col,a:"center"})});
+  x.strokeStyle=NAVY;x.lineWidth=2.5;x.strokeRect(70,1000,1100,174);
+  // summary
+  const c1=lvlc(R.pct),bx=[["PERCENTAGE",R.pct.toFixed(2)+"%"],["GRADE",R.g],["RESULT",R.pass?"PASS":"FAIL"],["PERFORMANCE",R.lvl]];
+  bx.forEach(([l,v],i)=>{const px=70+i*281;RR(px,1204,257,116,16,LT,"#b9ccf5");T(l,px+128,1233,{f:`600 15px ${SANS}`,c:"#5b6b8c",a:"center",ls:"2px"});
+    T(v,px+128,1280,{f:`800 ${v.length>8?30:44}px ${SANS}`,c:i===2?(R.pass?"#16a34a":"#dc2626"):i===0||i===1?c1:NAVY,a:"center"})});
+  // ranking
+  T("SUBJECT RANKING · HIGHEST TO LOWEST",70,1362,{f:`700 20px ${SANS}`,c:NAVY,ls:"2px"});x.fillStyle=BLUE;x.fillRect(70,1380,90,4);
+  R.sorted.forEach((s,i)=>{const y=1408+i*30;T(`${s.rank}.`,76,y,{f:`700 19px ${SANS}`,c:NAVY});T(s.n,110,y,{f:`500 19px ${SANS}`});
+    RR(300,y-9,380,18,9,"#e3ebfb");RR(300,y-9,Math.max(18,380*s.m/90),18,9,lvlc(s.p));T(f1(s.m),705,y,{f:`700 19px ${SANS}`,c:NAVY})});
+  RR(790,1396,380,100,14,"#e8f8ee","#a7e0bb");T("STRONGEST SUBJECT",810,1424,{f:`600 14px ${SANS}`,c:"#15803d",ls:"2px"});T(R.hi.n,810,1458,{f:`800 28px ${SANS}`,c:"#14532d"});T(`${f1(R.hi.m)}/90 · ${rem(R.hi.p)}`,810,1485,{f:`500 18px ${SANS}`,c:"#166534"});
+  RR(790,1510,380,100,14,"#fff4e5","#f5cf9a");T("NEEDS MOST ATTENTION",810,1538,{f:`600 14px ${SANS}`,c:"#b45309",ls:"2px"});T(R.lo.n,810,1572,{f:`800 28px ${SANS}`,c:"#78350f"});T(`${f1(R.lo.m)}/90 · ${rem(R.lo.p)}`,810,1599,{f:`500 18px ${SANS}`,c:"#92400e"});
+  // footer
+  RR(250,1640,W-500,44,22,NAVY);T("Total Marks: 700 (630 Written + 70 Internal)",W/2,1662,{f:`700 22px ${SANS}`,c:"#fff",a:"center"});
+  x.strokeStyle="#5b6b8c";x.lineWidth=1.5;[[130,"Class Teacher"],[W-370,"Headmaster"]].forEach(([px,l])=>{x.beginPath();x.moveTo(px,1712);x.lineTo(px+240,1712);x.stroke();T(l,px+120,1730,{f:`500 16px ${SANS}`,c:"#5b6b8c",a:"center"})});
+  T("Computer-generated result card · BMHS Result Generator",W/2,1730,{f:`400 14px ${SANS}`,c:"#8a97b5",a:"center"});
+  return c;
+}
+async function drawPrev(R){
+  try{await Promise.all(["800 30px 'Playfair Display'","700 20px Inter","500 20px Inter","800 20px Inter","600 20px Inter"].map(f=>document.fonts.load(f)))}catch(e){}
+  cur=card(R);$("prev").src=cur.toDataURL("image/png");
+  $("dm").textContent="Tip: if a download is blocked, press and hold the image below to save it.";
+}
+const fname=ext=>"BMHS_Result_"+(cur&&last?last.name.replace(/[^a-z0-9]+/gi,"_"):"Student")+"."+ext;
+let last=null;
+async function save(blob,ext){
+  let dl=null;
+  try{dl=window.claude?await claude.use("downloads"):null}catch(e){}
+  if(dl){try{await dl.save({filename:fname(ext),data:blob});return}catch(e){if(e&&e.code==="declined")return}}
+  const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fname(ext);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  $("dm").textContent="If nothing downloaded, press and hold the card image below to save it.";
+}
+$("dp").onclick=()=>cur&&cur.toBlob(b=>save(b,"png"),"image/png");
+$("df").onclick=()=>{if(!cur)return;try{const{jsPDF}=window.jspdf,p=new jsPDF({unit:"mm",format:"a4"});p.addImage(cur.toDataURL("image/jpeg",.95),"JPEG",0,0,210,297);save(p.output("blob"),"pdf")}catch(e){$("dm").textContent="PDF tools didn’t load. Use Download PNG instead."}};
+
+/* ---------- confetti ---------- */
+function confetti(){
+  const cv=$("cf"),x=cv.getContext("2d");cv.width=innerWidth;cv.height=innerHeight;
+  const cols=["#1e4fd8","#5b8cff","#facc15","#22c55e","#f472b6","#fff"];
+  const P=Array.from({length:160},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,w:6+Math.random()*7,h:8+Math.random()*8,v:2+Math.random()*4,r:Math.random()*6,s:(Math.random()-.5)*.3,d:(Math.random()-.5)*2,c:cols[Math.random()*cols.length|0]}));
+  const t0=performance.now();
+  (function f(t){x.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.y+=p.v;p.x+=p.d;p.r+=p.s;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()});
+    if(t-t0<4200)requestAnimationFrame(f);else x.clearRect(0,0,cv.width,cv.height)})(t0);
+}
+
+/* ---------- events ---------- */
+$("go").onclick=()=>{const d=read();if(!d){const e=document.querySelector(".err");e&&e.focus();return}last=calc(d);show(last)};
+function reset(){["nm","rl","sc",...S.map((_,i)=>"m"+i)].forEach(id=>{$(id).value="";$(id).classList.remove("err")});document.querySelectorAll(".em").forEach(e=>{if(e.id!=="dm")e.textContent=""});$("res").style.display="none";cur=last=null;$("prev").removeAttribute("src");window.scrollTo({top:0,behavior:"smooth"});$("nm").focus()}
+$("rs0").onclick=reset;$("rs1").onclick=reset;
+$("sm").onclick=()=>{$("nm").value="Arunavo Das";$("rl").value="14";$("sc").value="A";[78,72,85,69,74,66,71].forEach((v,i)=>$("m"+i).value=v)};
+document.querySelectorAll("input").forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()}));
+$("tg").onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"};
+</script>
+</body>
+</html>
